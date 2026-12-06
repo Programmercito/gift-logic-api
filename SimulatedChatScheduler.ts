@@ -35,7 +35,6 @@ export class SimulatedChatScheduler {
     private activeRealMessages = 0;
     private realEventPauses = 0;
     private lastMessageIndex = -1;
-    private lastQueueLogLength = 0;
 
     constructor(
         private readonly sendText: ScheduledTextSender,
@@ -49,6 +48,7 @@ export class SimulatedChatScheduler {
         private readonly maxVisibleMessages = 3,
         private readonly freeMessagesEnabled = true,
         private readonly simulationOptions?: SimulationOptions,
+        private readonly limitVisibleMessages = true,
     ) {
         if (!Number.isInteger(maxPendingMessages) || maxPendingMessages < 1) {
             throw new Error('maxPendingMessages must be a positive integer');
@@ -132,6 +132,7 @@ export class SimulatedChatScheduler {
 
     pauseForRealEvent(durationSeconds: number): () => void {
         this.realEventPauses += 1;
+        this.dropPendingSimulatedMessages();
 
         let released = false;
         let cancelTimeout = () => {};
@@ -140,6 +141,7 @@ export class SimulatedChatScheduler {
             released = true;
             cancelTimeout();
             this.realEventPauses -= 1;
+            if (this.realEventPauses === 0) console.info('[queue] pausa terminada: simulación reanudada');
             this.pump();
         };
 
@@ -147,8 +149,15 @@ export class SimulatedChatScheduler {
         return release;
     }
 
+    // Stale simulated messages must not appear right after a pause ends.
+    private dropPendingSimulatedMessages(): void {
+        for (let index = this.messageQueue.length - 1; index >= 0; index--) {
+            if (this.messageQueue[index].priority === 'simulated') this.messageQueue.splice(index, 1);
+        }
+    }
+
     private pump(): void {
-        while (this.activeMessages < this.maxVisibleMessages) {
+        while (!this.limitVisibleMessages || this.activeMessages < this.maxVisibleMessages) {
             const realMessage = this.realMessages.shift();
             if (realMessage) {
                 this.display(realMessage);
@@ -172,7 +181,7 @@ export class SimulatedChatScheduler {
             this.logQueueStatus('simulated tick skipped: pending queue full');
             return;
         }
-        if (this.activeMessages + this.messageQueue.length >= this.maxVisibleMessages) {
+        if (this.limitVisibleMessages && this.activeMessages + this.messageQueue.length >= this.maxVisibleMessages) {
             this.logQueueStatus('simulated tick skipped: all visible slots occupied');
             return;
         }
@@ -243,22 +252,21 @@ export class SimulatedChatScheduler {
 
     private describeMessage(message: QueuedMessage): string {
         const text = message.text.replace(/\s+/g, ' ').slice(0, 120);
-        return `priority=${message.priority} sender=${message.sender} duration=${message.durationSeconds}s text=${JSON.stringify(text)}`;
+        return `priority=${message.priority} sender=${message.sender} duration=${message.durationSeconds}s repetitions=${message.repetitions ?? 1} text=${JSON.stringify(text)}`;
     }
 
     private queueStatus(): string {
         const real = this.realMessages.length;
         const admin = this.messageQueue.filter(message => message.priority === 'scheduled').length;
         const simulated = this.messageQueue.filter(message => message.priority === 'simulated').length;
-        return `real-queue=${real}, pending=${this.messageQueue.length}/${this.maxPendingMessages} (admin=${admin}, simulated=${simulated}), visible=${this.activeMessages}/${this.maxVisibleMessages}, active-real=${this.activeRealMessages}, gift-pauses=${this.realEventPauses}`;
+        const visible = this.limitVisibleMessages
+            ? `${this.activeMessages}/${this.maxVisibleMessages}`
+            : `${this.activeMessages} (unlimited)`;
+        return `real-queue=${real}, pending=${this.messageQueue.length}/${this.maxPendingMessages} (admin=${admin}, simulated=${simulated}), visible=${visible}, active-real=${this.activeRealMessages}, gift-pauses=${this.realEventPauses}`;
     }
 
     private logQueueStatus(event: string, message?: QueuedMessage): void {
         const description = message ? `: ${this.describeMessage(message)}` : '';
-        const line = `[queue] ${event}${description}; ${this.queueStatus()}`;
-        if (!process.stdout.isTTY) return;
-
-        process.stdout.write(`\r${line.padEnd(this.lastQueueLogLength)}\u001b[K`);
-        this.lastQueueLogLength = Math.max(this.lastQueueLogLength, line.length);
+        console.info(`[queue] ${event}${description}; ${this.queueStatus()}`);
     }
 }

@@ -45,8 +45,8 @@ if (mode !== 'messages' && mode !== 'competition') {
 }
 export const APP_MODE: 'messages' | 'competition' = mode;
 export const COMPETITION_NAMES = [
-    optionalSetting('COMPETITION_NAME_1', 'messi'),
-    optionalSetting('COMPETITION_NAME_2', 'cr7'),
+    optionalSetting('COMPETITION_NAME_1', 'Lucifer'),
+    optionalSetting('COMPETITION_NAME_2', 'Jesus'),
 ];
 export const COMPETITION_MIN_INTERVAL_SECONDS = optionalPositiveNumberSetting('COMPETITION_MIN_INTERVAL_SECONDS', 5);
 export const COMPETITION_MAX_INTERVAL_SECONDS = optionalPositiveNumberSetting('COMPETITION_MAX_INTERVAL_SECONDS', 15);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { FREE_MESSAGES_ENABLED, SIMULATED_MESSAGES, SIMULATED_SENDERS } from './config';
+import { COMPETITION_NAMES, COMPETITION_PAUSE_SECONDS, FREE_MESSAGES_ENABLED, SIMULATED_MESSAGES, SIMULATED_SENDERS } from './config';
 
 const maleHandles = ['luis', 'mateo', 'diego', 'tomas', 'nicolas', 'santiago', 'benjamin', 'thiago', 'joaquin', 'felipe', 'bruno', 'franco', 'gael', 'lautaro', 'simon', 'pablo', 'gabriel', 'andres', 'david', 'adrian'];
 const femaleHandles = ['sofia', 'camila', 'valentina', 'martina', 'emilia', 'isabella', 'mia', 'catalina', 'olivia', 'ana', 'renata', 'julieta', 'abril', 'zoe', 'lucia', 'daniela', 'carolina', 'elena', 'paula', 'natalia'];
@@ -47,6 +47,14 @@ test('loads varied simulated messages with separate sender identities', () => {
     assert.ok(new Set(SIMULATED_MESSAGES.flatMap(message =>
         message.toLocaleLowerCase('es').split(/[^\p{L}\p{N}]+/u),
     )).size > 100);
+});
+
+test('uses Lucifer and Jesus as the configured competition names', () => {
+    assert.deepEqual(COMPETITION_NAMES, ['Lucifer', 'Jesus']);
+});
+
+test('pauses competition simulation for two minutes by default', () => {
+    assert.equal(COMPETITION_PAUSE_SECONDS, 120);
 });
 
 test('competition settings validate mode, names, and interval bounds', () => {

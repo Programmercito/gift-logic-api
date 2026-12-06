@@ -11,12 +11,14 @@ Ejecuta `pnpm install` y `pnpm start` desde esta carpeta. Usa la configuración 
 
 El servidor escucha exclusivamente en `127.0.0.1`. Si `LOGIC_API_TOKEN` está configurado, todos los endpoints requieren `Authorization: Bearer <token>`.
 
+El límite `MAX_VISIBLE_MESSAGES` solo se aplica en modo `messages`. En modo `competition`, cada voto real válido por Lucifer o Jesus pausa la simulación durante `COMPETITION_PAUSE_SECONDS` (120 segundos por defecto), por igual para ambos competidores.
+
 ## Eventos
 
 Cada entrega necesita un `deliveryId` único que no cambie al reintentar. `eventId` es el identificador original de TikTok, si está disponible. `userKey` identifica al participante y permite asociar sus regalos con sus votos.
 
 ```json
-{"type":"chat","deliveryId":"entrega-1","eventId":"chat-1","sender":"@fan","userKey":"id:123","text":"messi"}
+{"type":"chat","deliveryId":"entrega-1","eventId":"chat-1","sender":"@fan","userKey":"id:123","text":"Lucifer"}
 ```
 
 ```json

@@ -1,4 +1,6 @@
+import './logTimestamps';
 import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
 import { Inbox } from './Inbox';
 import { isLiveEvent } from './LiveEvent';
 import { LogicService } from './LogicService';
@@ -16,6 +18,7 @@ const server = createServer(async (request, response) => {
         response.end(JSON.stringify(body));
     };
     if (token && request.headers.authorization !== `Bearer ${token}`) {
+        console.warn(`[evento] rechazado (401 token incorrecto o ausente): ${request.method} ${request.url}`);
         reply(401, { error: 'Unauthorized' });
         return;
     }
@@ -30,6 +33,7 @@ const server = createServer(async (request, response) => {
         return;
     }
     if (request.method !== 'POST' || (url.pathname !== '/events/chat' && url.pathname !== '/events/gift')) {
+        console.warn(`[evento] ruta no válida: ${request.method} ${request.url}`);
         reply(404, { error: 'Not found' });
         return;
     }
@@ -46,18 +50,32 @@ const server = createServer(async (request, response) => {
         try {
             event = JSON.parse(body);
         } catch {
+            console.warn(`[evento] rechazado (JSON inválido): ${body.slice(0, 200)}`);
             reply(400, { error: 'Invalid JSON' });
             return;
         }
+        // Only an id is needed: deliveryId falls back to eventId, then to a random one, and the type comes from the path.
+        if (event && typeof event === 'object' && !Array.isArray(event)) {
+            const raw = event as Record<string, unknown>;
+            event = {
+                ...raw,
+                type: raw.type ?? url.pathname.slice('/events/'.length),
+                ...(url.pathname === '/events/chat' ? { sender: raw.sender ?? '@TikTok' } : {}),
+                deliveryId: raw.deliveryId ?? raw.eventId ?? randomUUID(),
+            };
+        }
         if (!isLiveEvent(event) || url.pathname !== `/events/${event.type}`) {
+            console.warn(`[evento] rechazado (formato inválido) en ${url.pathname}: ${body.slice(0, 200)}`);
             reply(400, { error: 'Invalid event' });
             return;
         }
         try {
             const accepted = inbox.accept(event);
+            console.info(`[evento] ${event.type} ${accepted ? 'recibido' : 'duplicado (ya procesado, se ignora)'}: id=${event.deliveryId}${event.type === 'chat' ? ` sender=${event.sender} text=${JSON.stringify(event.text.slice(0, 80))}` : ''}`);
             reply(accepted ? 202 : 200, { accepted: true, duplicate: !accepted });
         } catch (error) {
             if (error instanceof Error && error.message === 'Delivery ID already used for a different event') {
+                console.warn(`[evento] rechazado (id ${event.deliveryId} ya usado con otro contenido)`);
                 reply(409, { error: error.message });
                 return;
             }

@@ -33,6 +33,7 @@ export class LogicService {
             randomSender: true,
             maxRepetitions: COMPETITION_SIMULATED_MAX_REPETITIONS,
         } : undefined,
+        !this.competition,
     );
     private readonly voteStore = this.competition ? new CompetitionVoteStore(SQLITE_DATABASE_PATH) : undefined;
     private readonly competitionMode = this.voteStore

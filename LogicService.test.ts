@@ -17,18 +17,18 @@ test('competition sends only matching chats and consumes gifts for the correct v
         await logic.handle({type:'gift', deliveryId:'1', eventId:'g1', sender:'@fan', userKey:'fan', gift:'Rosa', count:3, diamonds:30});
         await logic.handle({type:'gift', deliveryId:'2', eventId:'g2', sender:'@fan', userKey:'fan', gift:'Rosa', count:1, diamonds:5});
         const beforeVote = logic.status('fan');
-        await logic.handle({type:'chat', deliveryId:'3', eventId:'c1', sender:'@fan', userKey:'fan', text:'Vamos MeSsI'});
-        await logic.handle({type:'chat', deliveryId:'4', eventId:'c2', sender:'@fan2', userKey:'fan2', text:'CR7!'});
-        await logic.handle({type:'chat', deliveryId:'5', eventId:'c3', sender:'@fan', userKey:'fan', text:'messi otra vez'});
+        await logic.handle({type:'chat', deliveryId:'3', eventId:'c1', sender:'@fan', userKey:'fan', text:'Vamos Lucifer'});
+        await logic.handle({type:'chat', deliveryId:'4', eventId:'c2', sender:'@fan2', userKey:'fan2', text:'Jesus!'});
+        await logic.handle({type:'chat', deliveryId:'5', eventId:'c3', sender:'@fan', userKey:'fan', text:'Lucifer otra vez'});
         logic.stop();
         process.stdout.write(JSON.stringify({ events, beforeVote }));
     `;
     const result = spawnSync(process.execPath, ['--import=tsx', '--input-type=module', '--eval', script], {
         encoding: 'utf8',
         env: {
-            ...process.env, APP_MODE: 'competition', COMPETITION_NAME_1: 'messi', COMPETITION_NAME_2: 'cr7',
+            ...process.env, APP_MODE: 'competition', COMPETITION_NAME_1: 'lucifer', COMPETITION_NAME_2: 'jesus',
             COMPETITION_MIN_INTERVAL_SECONDS: '1000', COMPETITION_MAX_INTERVAL_SECONDS: '1000',
-            FREE_MESSAGES_ENABLED: 'false', MAX_VISIBLE_MESSAGES: '6', COMMENT_DURATION_SECONDS: '1',
+            FREE_MESSAGES_ENABLED: 'false', MAX_VISIBLE_MESSAGES: '1', COMMENT_DURATION_SECONDS: '25',
             TELEGRAM_BOT_TOKEN: '', TELEGRAM_CHAT_ID: '', SQLITE_DATABASE_PATH: ':memory:',
         },
     });
@@ -41,7 +41,7 @@ test('competition sends only matching chats and consumes gifts for the correct v
     assert.equal(beforeVote.competition.pendingVoters, 1);
     assert.equal(beforeVote.competition.userPendingDiamonds, 35);
     assert.deepEqual(events.filter(event => event.action === 'gift').map(event => [event.gift, event.diamonds]), [['Rosa', 30], ['Rosa', 5]]);
-    assert.deepEqual(events.filter(event => ['Vamos MeSsI', 'CR7!', 'messi otra vez'].includes(event.text ?? ''))
-        .map(event => [event.text, event.repetitions]), [['Vamos MeSsI', 35], ['CR7!', 1], ['messi otra vez', 1]]);
+    assert.deepEqual(events.filter(event => ['Vamos Lucifer', 'Jesus!', 'Lucifer otra vez'].includes(event.text ?? ''))
+        .map(event => [event.text, event.repetitions]), [['Vamos Lucifer', 35], ['Jesus!', 1], ['Lucifer otra vez', 1]]);
     assert.ok(!events.some(event => event.text === 'hola'));
 });

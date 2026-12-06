@@ -1,6 +1,8 @@
 import { SimulatedChatScheduler } from './SimulatedChatScheduler';
 import { CompetitionVoteStore } from './CompetitionVoteStore';
 
+const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
 export class CompetitionMode {
     private readonly normalizedNames: string[];
 
@@ -10,12 +12,15 @@ export class CompetitionMode {
         private readonly pauseSeconds: number,
         private readonly voteStore: CompetitionVoteStore,
     ) {
-        this.normalizedNames = names.map(name => name.toLowerCase());
+        this.normalizedNames = names.map(normalize);
     }
 
     handleChat(sender: string, text: string, durationSeconds: number, userKey?: string, eventId?: string): Promise<void> | undefined {
-        const normalizedText = text.toLowerCase();
-        if (!this.normalizedNames.some(name => normalizedText.includes(name))) return undefined;
+        const normalizedText = normalize(text);
+        if (!this.normalizedNames.some(name => normalizedText.includes(name))) {
+            console.info(`[competencia] comentario de ${sender} ignorado (no menciona a ningún competidor): ${JSON.stringify(text.slice(0, 80))}`);
+            return undefined;
+        }
 
         const vote = this.voteStore.claimVote(userKey, eventId);
         if (!vote) {
@@ -33,8 +38,7 @@ export class CompetitionMode {
     }
 
     handleGift(sender: string | undefined, diamonds: number, userKey?: string, eventId?: string): void {
-        this.scheduler.pauseForRealEvent(this.pauseSeconds);
-        console.info(`[competencia] regalo real de ${sender ?? 'TikTok'}; simulacion pausada ${this.pauseSeconds}s`);
+        console.info(`[competencia] regalo real de ${sender ?? 'TikTok'}`);
         if (diamonds <= 0) return;
         if (!userKey) {
             console.warn(`[competencia] regalo sin identidad: no se pueden asignar ${diamonds} diamantes`);
