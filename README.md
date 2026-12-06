@@ -5,6 +5,7 @@ Recibe eventos del detector, ejecuta los modos de mensajes y competencia, y env�
 Ejecuta `pnpm install` y `pnpm start` desde esta carpeta. Usa la configuración y base de datos del proyecto hermano `gift-detector`; consulta su README para inicio y recuperación.
 
 - `POST /events/chat`: comentario normalizado.
+- `POST /events/follow`: nuevo seguidor normalizado.
 - `POST /events/gift`: regalo normalizado.
 - `GET /status`: modo, créditos y estado de los diamantes de competencia.
 - `GET /status?userKey=...`: incluye los diamantes pendientes de un participante concreto.
@@ -12,6 +13,10 @@ Ejecuta `pnpm install` y `pnpm start` desde esta carpeta. Usa la configuración 
 El servidor escucha exclusivamente en `127.0.0.1`. Si `LOGIC_API_TOKEN` está configurado, todos los endpoints requieren `Authorization: Bearer <token>`.
 
 El límite `MAX_VISIBLE_MESSAGES` solo se aplica en modo `messages`. En modo `competition`, cada voto real válido por Lucifer o Jesus pausa la simulación durante `COMPETITION_PAUSE_SECONDS` (180 segundos por defecto), por igual para ambos competidores.
+
+Configura `APP_MODE=competition_bombs` para mantener las reglas de competencia y reenviar también los nuevos seguidores. Abre el motor visual en `?mode=competition_bombs` para mostrar seguidores y regalos centrados en la pantalla de bombas.
+
+En ambos modos de competencia, los diamantes de un regalo se guardan para el próximo voto válido de quien lo envió. Cada diamante vale 3 repeticiones y se aplica solo al competidor mencionado; el regalo no suma puntos inmediatamente ni reparte votos entre ambos lados. Una rosa de 1 diamante equivale a 3 votos.
 
 ## Eventos
 

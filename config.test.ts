@@ -70,6 +70,12 @@ test('competition settings validate mode, names, and interval bounds', () => {
     assert.equal(valid.status, 0, valid.stderr);
     assert.deepEqual(JSON.parse(valid.stdout), ['competition', ['Equipo A', 'Equipo B']]);
 
+    const bombCompetition = loadConfig({
+        APP_MODE: 'competition_bombs', COMPETITION_NAME_1: 'Equipo A', COMPETITION_NAME_2: 'Equipo B',
+    });
+    assert.equal(bombCompetition.status, 0, bombCompetition.stderr);
+    assert.deepEqual(JSON.parse(bombCompetition.stdout), ['competition_bombs', ['Equipo A', 'Equipo B']]);
+
     for (const [settings, expected] of [
         [{ APP_MODE: 'unknown' }, 'APP_MODE must be'],
         [{ APP_MODE: 'competition', COMPETITION_NAME_1: 'messi', COMPETITION_NAME_2: 'MESSI' }, 'names must be different'],

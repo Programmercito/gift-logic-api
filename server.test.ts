@@ -50,6 +50,7 @@ test('HTTP API authenticates, deduplicates deliveries and forwards credited chat
         const gift = { type: 'gift', deliveryId: 'delivery-gift', eventId: 'gift-1', sender: '@fan', userKey: 'fan', gift: 'Rosa', count: 1, diamonds: 1 };
         const post = (path: string, body: unknown) => fetch(`${url}${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
         assert.equal((await post('/events/gift', gift)).status, 202);
+        assert.equal((await post('/events/follow', { type: 'follow', deliveryId: 'delivery-follow', eventId: 'follow-1', sender: '@fan' })).status, 202);
         assert.equal((await post('/events/chat', { type: 'chat', deliveryId: 'delivery-chat', eventId: 'chat-1', sender: '@fan', text: 'hola' })).status, 202);
         for (let attempt = 0; attempt < 100 && visualEvents.length < 2; attempt++) {
             await new Promise(resolve => setTimeout(resolve, 20));

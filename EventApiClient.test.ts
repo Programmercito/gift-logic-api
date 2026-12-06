@@ -65,6 +65,21 @@ test('posts competition votes without duration', async () => {
     });
 });
 
+test('posts a follow alert to the visual API', async () => {
+    let actualInit: RequestInit | undefined;
+    const client = new EventApiClient('http://localhost:8787/event', async (_input, init) => {
+        actualInit = init;
+        return new Response(null, { status: 200 });
+    });
+
+    await client.sendFollow('@ana');
+    assert.deepEqual(JSON.parse(String(actualInit?.body)), {
+        action: 'follow',
+        sender: '@ana',
+        duration: 5,
+    });
+});
+
 test('posts a gift event for the 3D gift animation', async () => {
     let actualInit: RequestInit | undefined;
     const client = new EventApiClient('http://localhost:8787/event', async (_input, init) => {

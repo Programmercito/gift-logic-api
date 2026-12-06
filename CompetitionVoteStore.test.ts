@@ -25,11 +25,11 @@ test('persists gifts per user across restarts, sums them and consumes once', () 
 
         store = new CompetitionVoteStore(path);
         const ana = store.claimVote('ana', 'chat-1')!;
-        assert.equal(ana.repetitions, 15);
+        assert.equal(ana.diamonds, 15);
         assert.equal(store.claimVote('ana', 'chat-1'), undefined);
         const nextAna = store.claimVote('ana', 'chat-2')!;
-        assert.equal(nextAna.repetitions, 1);
-        assert.equal(store.claimVote('luis')!.repetitions, 7);
+        assert.equal(nextAna.diamonds, 0);
+        assert.equal(store.claimVote('luis')!.diamonds, 7);
         store.finishVote(ana.claimId);
         store.finishVote(nextAna.claimId);
         assert.equal(store.addGift('ana', 10, 'gift-1'), false);
@@ -46,7 +46,7 @@ test('releases failed sends without losing gifts received while a vote is in fli
     store.addGift('ana', 5, 'gift-2');
     store.releaseVote(first.claimId, 'chat-1');
     const retry = store.claimVote('ana', 'chat-1')!;
-    assert.equal(retry.repetitions, 15);
+    assert.equal(retry.diamonds, 15);
     store.finishVote(retry.claimId);
     store.close();
 });
@@ -57,11 +57,11 @@ test('recovers interrupted votes and their event IDs on restart', () => {
     try {
         let store = new CompetitionVoteStore(path);
         store.addGift('ana', 20, 'gift-1');
-        assert.equal(store.claimVote('ana', 'chat-1')!.repetitions, 20);
+        assert.equal(store.claimVote('ana', 'chat-1')!.diamonds, 20);
         store.close();
         store = new CompetitionVoteStore(path);
         const recovered = store.claimVote('ana', 'chat-1')!;
-        assert.equal(recovered.repetitions, 20);
+        assert.equal(recovered.diamonds, 20);
         store.finishVote(recovered.claimId);
         store.close();
     } finally {

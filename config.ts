@@ -40,10 +40,10 @@ function optionalPositiveNumberSetting(name: string, defaultValue: number): numb
 }
 
 const mode = optionalSetting('APP_MODE', 'messages').toLowerCase();
-if (mode !== 'messages' && mode !== 'competition') {
-    throw new Error('APP_MODE must be messages or competition');
+if (mode !== 'messages' && mode !== 'competition' && mode !== 'competition_bombs') {
+    throw new Error('APP_MODE must be messages, competition or competition_bombs');
 }
-export const APP_MODE: 'messages' | 'competition' = mode;
+export const APP_MODE: 'messages' | 'competition' | 'competition_bombs' = mode;
 export const COMPETITION_NAMES = [
     optionalSetting('COMPETITION_NAME_1', 'Lucifer'),
     optionalSetting('COMPETITION_NAME_2', 'Jesus'),
@@ -55,7 +55,7 @@ export const COMPETITION_SIMULATED_MAX_REPETITIONS = optionalPositiveNumberSetti
 if (!Number.isInteger(COMPETITION_SIMULATED_MAX_REPETITIONS)) {
     throw new Error('COMPETITION_SIMULATED_MAX_REPETITIONS must be an integer');
 }
-if (APP_MODE === 'competition') {
+if (APP_MODE === 'competition' || APP_MODE === 'competition_bombs') {
     if (COMPETITION_NAMES[0].toLowerCase() === COMPETITION_NAMES[1].toLowerCase()) {
         throw new Error('Competition names must be different');
     }

@@ -32,7 +32,7 @@ const handleRequest = async (request: IncomingMessage, response: ServerResponse)
         reply(200, logic.status(userKey));
         return;
     }
-    if (request.method !== 'POST' || (url.pathname !== '/events/chat' && url.pathname !== '/events/gift')) {
+    if (request.method !== 'POST' || !['/events/chat', '/events/follow', '/events/gift'].includes(url.pathname)) {
         console.warn(`[evento] ruta no válida: ${request.method} ${request.url}`);
         reply(404, { error: 'Not found' });
         return;

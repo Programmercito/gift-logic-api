@@ -42,7 +42,45 @@ test('competition sends only matching chats and consumes gifts for the correct v
     assert.equal(beforeVote.competition.userPendingDiamonds, 35);
     assert.deepEqual(events.filter(event => event.action === 'gift').map(event => [event.gift, event.diamonds]), [['Rosa', 30], ['Rosa', 5]]);
     assert.deepEqual(events.filter(event => ['voto para lucifer', 'jesus!'].includes(event.text ?? ''))
-        .map(event => [event.text, event.repetitions]), [['voto para lucifer', 35], ['jesus!', 1]]);
+        .map(event => [event.text, event.repetitions]), [['voto para lucifer', 105], ['jesus!', 1]]);
     assert.ok(!events.some(event => event.text === 'hola'));
     assert.ok(!events.some(event => event.text === 'me gusta lucifer'));
+});
+
+test('bomb competition applies gift diamonds only to the donor next valid vote', () => {
+    const script = `
+        const events = [];
+        console.info = console.warn = console.error = () => {};
+        globalThis.fetch = async (_url, options) => {
+            events.push(JSON.parse(options.body));
+            return { ok: true };
+        };
+        const { LogicService } = await import('./LogicService.ts');
+        const logic = new LogicService();
+        await logic.handle({type:'follow', deliveryId:'f1', eventId:'follow-1', sender:'@fan'});
+        await logic.handle({type:'gift', deliveryId:'g1', eventId:'gift-1', sender:'@fan', userKey:'fan', gift:'León', count:2, diamonds:50});
+        await logic.handle({type:'chat', deliveryId:'c1', eventId:'chat-1', sender:'@fan', userKey:'fan', text:'Lucifer'});
+        await logic.handle({type:'chat', deliveryId:'c2', eventId:'chat-2', sender:'@other', userKey:'other', text:'Jesus'});
+        logic.stop();
+        process.stdout.write(JSON.stringify(events));
+    `;
+    const result = spawnSync(process.execPath, ['--import=tsx', '--input-type=module', '--eval', script], {
+        encoding: 'utf8',
+        env: {
+            ...process.env, APP_MODE: 'competition_bombs',
+            EVENT_API_URL: 'http://127.0.0.1:8787/event',
+            COMPETITION_NAME_1: 'Lucifer', COMPETITION_NAME_2: 'Jesus',
+            COMPETITION_MIN_INTERVAL_SECONDS: '1000', COMPETITION_MAX_INTERVAL_SECONDS: '1000',
+            FREE_MESSAGES_ENABLED: 'false', MAX_VISIBLE_MESSAGES: '1', COMMENT_DURATION_SECONDS: '25',
+            SQLITE_DATABASE_PATH: ':memory:', TELEGRAM_BOT_TOKEN: '', TELEGRAM_CHAT_ID: '',
+        },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const sent = JSON.parse(result.stdout) as Array<Record<string, unknown>>;
+    assert.ok(sent.some(event => event.action === 'follow' && event.sender === '@fan'));
+    assert.ok(sent.some(event => event.action === 'gift' && event.diamonds === 50));
+    assert.deepEqual(sent.filter(event => event.action === 'text').map(event => [event.text, event.repetitions]), [
+        ['lucifer', 150],
+        ['jesus', 1],
+    ]);
 });

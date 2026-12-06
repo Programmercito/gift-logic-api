@@ -2,6 +2,7 @@ import { SimulatedChatScheduler } from './SimulatedChatScheduler';
 import { CompetitionVoteStore } from './CompetitionVoteStore';
 
 const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const VOTES_PER_DIAMOND = 3;
 
 export class CompetitionMode {
     private readonly normalizedNames: string[];
@@ -32,9 +33,12 @@ export class CompetitionMode {
             console.info(`[competencia] comentario duplicado ignorado: ${eventId}`);
             return undefined;
         }
+        const repetitions = vote.diamonds > 0
+            ? Math.min(Number.MAX_SAFE_INTEGER, Math.floor(vote.diamonds * VOTES_PER_DIAMOND))
+            : 1;
         this.scheduler.pauseForRealEvent(this.pauseSeconds);
-        console.info(`[competencia] voto de ${sender}; repeticiones=${vote.repetitions}; simulacion pausada ${this.pauseSeconds}s`);
-        return this.scheduler.sendRealMessage(sender, normalizedText, durationSeconds, vote.repetitions).then(() => {
+        console.info(`[competencia] voto de ${sender}; diamantes=${vote.diamonds}; repeticiones=${repetitions}; simulacion pausada ${this.pauseSeconds}s`);
+        return this.scheduler.sendRealMessage(sender, normalizedText, durationSeconds, repetitions).then(() => {
             this.voteStore.finishVote(vote.claimId);
         }, error => {
             this.voteStore.releaseVote(vote.claimId, eventId);

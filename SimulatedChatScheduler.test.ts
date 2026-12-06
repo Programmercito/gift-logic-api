@@ -471,10 +471,10 @@ test('competition restores a failed vote so the same chat can retry with its dia
     );
     const store = new CompetitionVoteStore(':memory:');
     const competition = new CompetitionMode(scheduler, ['messi', 'cr7'], 120, store);
-    competition.handleGift('@fan', 10, 'fan', 'gift-1');
+    competition.handleGift('@fan', 1, 'fan', 'gift-1');
     await assert.rejects(competition.handleChat('@fan', 'messi', 1, 'fan', 'chat-1')!, /API unavailable/);
     fail = false;
     await competition.handleChat('@fan', 'messi', 1, 'fan', 'chat-1');
-    assert.deepEqual(sent, [10, 10]);
+    assert.deepEqual(sent, [3, 3]);
     store.close();
 });

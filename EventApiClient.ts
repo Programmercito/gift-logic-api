@@ -28,6 +28,14 @@ export class EventApiClient {
         });
     }
 
+    async sendFollow(sender: string): Promise<void> {
+        await this.sendEvent({
+            action: 'follow',
+            sender: sender.slice(0, 64),
+            duration: 5,
+        });
+    }
+
     async sendGift(sender: string | undefined, gift: string, count: number, diamonds?: number): Promise<void> {
         await this.sendEvent({
             action: 'gift',

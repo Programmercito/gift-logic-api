@@ -52,7 +52,7 @@ export class CompetitionVoteStore {
         return { ...row, userPendingDiamonds: Number(user.total) };
     }
 
-    claimVote(userKey: string | undefined, eventId?: string): { claimId: string; repetitions: number } | undefined {
+    claimVote(userKey: string | undefined, eventId?: string): { claimId: string; diamonds: number } | undefined {
         return this.inTransaction(() => {
             if (eventId) {
                 const result = this.database.prepare('INSERT OR IGNORE INTO competition_chats (event_id) VALUES (?)').run(eventId);
@@ -68,7 +68,7 @@ export class CompetitionVoteStore {
             const row = this.database.prepare(
                 'SELECT COALESCE(SUM(diamonds), 0) AS total FROM competition_gifts WHERE claim_id = ?',
             ).get(claimId) as { total: number };
-            return { claimId, repetitions: Number(row.total) || 1 };
+            return { claimId, diamonds: Number(row.total) || 0 };
         });
     }
 
