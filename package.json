@@ -1,0 +1,12 @@
+{
+  "name": "gift-logic-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node --env-file-if-exists=..\\gift-detector\\.env.example --env-file-if-exists=..\\gift-detector\\.env --import=tsx server.ts",
+    "test": "node --env-file-if-exists=.env.example --import=tsx --test *.test.ts"
+  },
+  "devDependencies": { "tsx": "^4.21.0" }
+}
