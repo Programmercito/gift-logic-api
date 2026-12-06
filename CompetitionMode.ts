@@ -29,7 +29,7 @@ export class CompetitionMode {
         }
         this.scheduler.pauseForRealEvent(this.pauseSeconds);
         console.info(`[competencia] voto de ${sender}; repeticiones=${vote.repetitions}; simulacion pausada ${this.pauseSeconds}s`);
-        return this.scheduler.sendRealMessage(sender, text, durationSeconds, vote.repetitions).then(() => {
+        return this.scheduler.sendRealMessage(sender, normalizedText, durationSeconds, vote.repetitions).then(() => {
             this.voteStore.finishVote(vote.claimId);
         }, error => {
             this.voteStore.releaseVote(vote.claimId, eventId);

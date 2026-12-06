@@ -414,7 +414,7 @@ test('a real vote pauses simulation for 120 seconds for either competitor', asyn
     }
 });
 
-test('competition votes match names regardless of case or accents', async () => {
+test('competition sends votes without accents and in lowercase', async () => {
     const timeouts = new ManualTimeouts();
     const sent: string[] = [];
     const scheduler = new SimulatedChatScheduler(
@@ -424,10 +424,10 @@ test('competition votes match names regardless of case or accents', async () => 
     const store = new CompetitionVoteStore(':memory:');
     const competition = new CompetitionMode(scheduler, ['Jesús', 'Lucifer'], 120, store);
 
-    await competition.handleChat('@fan', 'JESUS!', 1, 'u1', 'c1');
-    await competition.handleChat('@fan', 'jesús', 1, 'u2', 'c2');
+    await competition.handleChat('@fan', 'JESÚS!', 1, 'u1', 'c1');
+    await competition.handleChat('@fan', 'jesus', 1, 'u2', 'c2');
 
-    assert.deepEqual(sent, ['JESUS!', 'jesús']);
+    assert.deepEqual(sent, ['jesus!', 'jesus']);
     store.close();
 });
 
