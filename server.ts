@@ -1,6 +1,5 @@
 import './logTimestamps';
-import { createServer } from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { Inbox } from './Inbox';
 import { isLiveEvent } from './LiveEvent';
 import { LogicService } from './LogicService';
@@ -10,9 +9,10 @@ const port = Number(process.env.LOGIC_API_PORT ?? '8790');
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid LOGIC_API_PORT');
 const token = process.env.LOGIC_API_TOKEN;
 const logic = new LogicService();
-const inbox = new Inbox(SQLITE_DATABASE_PATH, event => logic.handle(event));
+const inbox = new Inbox(SQLITE_DATABASE_PATH, (event, inboxId) => logic.handle(event, inboxId));
 
-const server = createServer(async (request, response) => {
+const handleRequest = async (request: IncomingMessage, response: ServerResponse) => {
+    console.info(`[http] ${request.method} ${request.url} desde ${request.socket.remoteAddress}`);
     const reply = (status: number, body: object) => {
         response.writeHead(status, { 'Content-Type': 'application/json' });
         response.end(JSON.stringify(body));
@@ -54,14 +54,16 @@ const server = createServer(async (request, response) => {
             reply(400, { error: 'Invalid JSON' });
             return;
         }
-        // Only an id is needed: deliveryId falls back to eventId, then to a random one, and the type comes from the path.
+        // Client ids are left untouched and unused; only type, sender and userKey get defaults.
         if (event && typeof event === 'object' && !Array.isArray(event)) {
             const raw = event as Record<string, unknown>;
+            // Gifts and votes are matched by user: without an explicit userKey, the sender's handle identifies them.
+            const handle = typeof raw.sender === 'string' ? raw.sender.trim().replace(/^@/, '').toLowerCase() : '';
             event = {
                 ...raw,
                 type: raw.type ?? url.pathname.slice('/events/'.length),
                 ...(url.pathname === '/events/chat' ? { sender: raw.sender ?? '@TikTok' } : {}),
-                deliveryId: raw.deliveryId ?? raw.eventId ?? randomUUID(),
+                ...(raw.userKey === undefined && handle ? { userKey: `handle:${handle}` } : {}),
             };
         }
         if (!isLiveEvent(event) || url.pathname !== `/events/${event.type}`) {
@@ -69,26 +71,30 @@ const server = createServer(async (request, response) => {
             reply(400, { error: 'Invalid event' });
             return;
         }
-        try {
-            const accepted = inbox.accept(event);
-            console.info(`[evento] ${event.type} ${accepted ? 'recibido' : 'duplicado (ya procesado, se ignora)'}: id=${event.deliveryId}${event.type === 'chat' ? ` sender=${event.sender} text=${JSON.stringify(event.text.slice(0, 80))}` : ''}`);
-            reply(accepted ? 202 : 200, { accepted: true, duplicate: !accepted });
-        } catch (error) {
-            if (error instanceof Error && error.message === 'Delivery ID already used for a different event') {
-                console.warn(`[evento] rechazado (id ${event.deliveryId} ya usado con otro contenido)`);
-                reply(409, { error: error.message });
-                return;
-            }
-            throw error;
-        }
+        inbox.accept(event);
+        console.info(`[evento] ${event.type} recibido${event.type === 'chat' ? `: sender=${event.sender} text=${JSON.stringify(event.text.slice(0, 80))}` : ''}`);
+        reply(202, { accepted: true });
     } catch (error) {
         console.error('Failed to accept event:', error);
         if (!response.headersSent) reply(500, { error: 'Could not accept event' });
     }
-});
+};
 
-server.listen(port, '127.0.0.1', () => {
-    logic.start();
-    inbox.start();
-    console.info(`Logic API listening on http://127.0.0.1:${port}`);
-});
+// "localhost" resolves to ::1 on many Windows clients, so listen on both loopback addresses.
+const servers = [
+    { server: createServer(handleRequest), host: '127.0.0.1', required: true },
+    { server: createServer(handleRequest), host: '::1', required: false },
+];
+for (const { server, host, required } of servers) {
+    server.on('error', error => {
+        if (required) throw error;
+        console.warn(`Could not listen on ${host}:`, error.message);
+    });
+    server.listen(port, host, () => {
+        if (required) {
+            logic.start();
+            inbox.start();
+        }
+        console.info(`Logic API listening on http://${host.includes(':') ? `[${host}]` : host}:${port}`);
+    });
+}

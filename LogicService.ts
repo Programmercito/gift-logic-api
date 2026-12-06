@@ -19,8 +19,8 @@ export class LogicService {
     private readonly telegram = new TelegramApiClient(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID);
     private readonly competition = APP_MODE === 'competition';
     private readonly scheduler = new SimulatedChatScheduler(
-        (sender, text, duration, repetitions) => this.competition
-            ? this.api.sendCompetitionText(sender, text, repetitions ?? 1)
+        (sender, text, duration, repetitions, simulated) => this.competition
+            ? this.api.sendCompetitionText(sender, text, repetitions ?? 1, simulated)
             : this.api.sendText(sender, text, duration),
         this.competition ? COMPETITION_NAMES : SIMULATED_MESSAGES,
         SIMULATED_SENDERS, COMMENT_DURATION_SECONDS,
@@ -72,8 +72,9 @@ export class LogicService {
         };
     }
 
-    async handle(event: LiveEvent): Promise<void> {
-        const eventId = event.eventId ?? event.deliveryId;
+    async handle(event: LiveEvent, inboxId?: string): Promise<void> {
+        // The internal inbox id identifies the event; the id sent by the client is not trusted or required.
+        const eventId = inboxId ?? event.eventId ?? event.deliveryId;
         if (event.type === 'chat') {
             if (this.competitionMode) {
                 await this.competitionMode.handleChat(event.sender, event.text, COMMENT_DURATION_SECONDS, event.userKey, eventId);

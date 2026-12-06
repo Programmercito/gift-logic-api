@@ -15,7 +15,7 @@ El límite `MAX_VISIBLE_MESSAGES` solo se aplica en modo `messages`. En modo `co
 
 ## Eventos
 
-Cada entrega necesita un `deliveryId` único que no cambie al reintentar. `eventId` es el identificador original de TikTok, si está disponible. `userKey` identifica al participante y permite asociar sus regalos con sus votos.
+`deliveryId` y `eventId` siguen siendo campos válidos del evento, pero son opcionales: no se validan, no se usan para descartar duplicados y la lógica no depende de ellos. `userKey` es opcional e identifica al participante para asociar sus regalos con sus votos; si falta, se usa el `sender`.
 
 ```json
 {"type":"chat","deliveryId":"entrega-1","eventId":"chat-1","sender":"@fan","userKey":"id:123","text":"Lucifer"}
@@ -25,4 +25,4 @@ Cada entrega necesita un `deliveryId` único que no cambie al reintentar. `event
 {"type":"gift","deliveryId":"entrega-2","eventId":"regalo-1","sender":"@fan","userKey":"id:123","gift":"Rosa","count":1,"diamonds":1}
 ```
 
-Una respuesta `202` indica que el evento fue guardado, no necesariamente que ya se mostró. Un reintento idéntico recibe `200`; reutilizar un `deliveryId` con otro contenido recibe `409`.
+Una respuesta `202` indica que el evento fue guardado, no necesariamente que ya se mostró. Cada petición se procesa como un evento nuevo, incluso si repite ids. `sender` es opcional en chats (`@TikTok` por defecto) y `type` se toma de la ruta. Cada petición y cada rechazo se registra con hora en la consola.

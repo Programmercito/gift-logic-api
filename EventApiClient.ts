@@ -18,12 +18,13 @@ export class EventApiClient {
         });
     }
 
-    async sendCompetitionText(sender: string, text: string, repetitions: number): Promise<void> {
+    async sendCompetitionText(sender: string, text: string, repetitions: number, simulated = false): Promise<void> {
         await this.sendEvent({
             action: 'text',
             sender: sender.slice(0, 64),
             text,
             repetitions,
+            ...(simulated ? { simulated: true } : {}),
         });
     }
 
@@ -38,7 +39,7 @@ export class EventApiClient {
         });
     }
 
-    private async sendEvent(event: Record<string, string | number | undefined>): Promise<void> {
+    private async sendEvent(event: Record<string, string | number | boolean | undefined>): Promise<void> {
         const response = await this.fetchImpl(this.url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

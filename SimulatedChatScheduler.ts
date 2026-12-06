@@ -1,4 +1,4 @@
-export type ScheduledTextSender = (sender: string, text: string, durationSeconds: number, repetitions?: number) => Promise<void>;
+export type ScheduledTextSender = (sender: string, text: string, durationSeconds: number, repetitions?: number, simulated?: boolean) => Promise<void>;
 export type ScheduleTimeout = (callback: () => void, delayMs: number) => () => void;
 
 type SimulationOptions = {
@@ -232,7 +232,7 @@ export class SimulatedChatScheduler {
         const { sender, text, durationSeconds } = queuedMessage;
         this.activeMessages += 1;
         if (queuedMessage.priority === 'real') this.activeRealMessages += 1;
-        void this.sendText(sender, text, durationSeconds, queuedMessage.repetitions).then(() => {
+        void this.sendText(sender, text, durationSeconds, queuedMessage.repetitions, queuedMessage.priority === 'simulated').then(() => {
             queuedMessage.resolve?.();
             this.logQueueStatus('accepted by Event API', queuedMessage);
             this.schedule(() => {

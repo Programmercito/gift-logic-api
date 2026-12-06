@@ -1,13 +1,15 @@
+import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import type { LiveEvent } from './LiveEvent';
 
+// Client ids (eventId/deliveryId) are never used to reject or merge events: each accepted event gets its own internal id.
 export class Inbox {
     private readonly database: DatabaseSync;
     private readonly active = new Set<string>();
     private readonly retries = new Map<string, ReturnType<typeof setTimeout>>();
     private closed = false;
 
-    constructor(path: string, private readonly handle: (event: LiveEvent) => Promise<void>) {
+    constructor(path: string, private readonly handle: (event: LiveEvent, inboxId: string) => Promise<void>) {
         this.database = new DatabaseSync(path);
         this.database.exec(`
             PRAGMA journal_mode = WAL;
@@ -20,23 +22,15 @@ export class Inbox {
     }
 
     start(): void {
-        const rows = this.database.prepare('SELECT payload FROM incoming_events WHERE completed = 0 ORDER BY rowid').all() as { payload: string }[];
-        for (const row of rows) this.dispatch(JSON.parse(row.payload) as LiveEvent);
+        const rows = this.database.prepare('SELECT delivery_id, payload FROM incoming_events WHERE completed = 0 ORDER BY rowid').all() as
+            { delivery_id: string; payload: string }[];
+        for (const row of rows) this.dispatch(JSON.parse(row.payload) as LiveEvent, row.delivery_id);
     }
 
-    accept(event: LiveEvent): boolean {
-        const payload = JSON.stringify(event);
-        const result = this.database.prepare(
-            'INSERT OR IGNORE INTO incoming_events (delivery_id, payload) VALUES (?, ?)',
-        ).run(event.deliveryId, payload);
-        if (Number(result.changes) === 0) {
-            const existing = this.database.prepare('SELECT payload FROM incoming_events WHERE delivery_id = ?')
-                .get(event.deliveryId) as { payload: string };
-            if (existing.payload !== payload) throw new Error('Delivery ID already used for a different event');
-            return false;
-        }
-        this.dispatch(event);
-        return true;
+    accept(event: LiveEvent): void {
+        const inboxId = randomUUID();
+        this.database.prepare('INSERT INTO incoming_events (delivery_id, payload) VALUES (?, ?)').run(inboxId, JSON.stringify(event));
+        this.dispatch(event, inboxId);
     }
 
     close(): void {
@@ -45,19 +39,19 @@ export class Inbox {
         this.database.close();
     }
 
-    private dispatch(event: LiveEvent): void {
-        if (this.closed || this.active.has(event.deliveryId)) return;
-        this.active.add(event.deliveryId);
-        void this.handle(event).then(() => {
-            if (!this.closed) this.database.prepare('UPDATE incoming_events SET completed = 1 WHERE delivery_id = ?').run(event.deliveryId);
+    private dispatch(event: LiveEvent, inboxId: string): void {
+        if (this.closed || this.active.has(inboxId)) return;
+        this.active.add(inboxId);
+        void this.handle(event, inboxId).then(() => {
+            if (!this.closed) this.database.prepare('UPDATE incoming_events SET completed = 1 WHERE delivery_id = ?').run(inboxId);
         }).catch(error => {
-            console.error(`Failed to process delivery ${event.deliveryId}; retrying:`, error);
+            console.error(`Failed to process event ${inboxId}; retrying:`, error);
             if (!this.closed) {
-                this.retries.set(event.deliveryId, setTimeout(() => {
-                    this.retries.delete(event.deliveryId);
-                    this.dispatch(event);
+                this.retries.set(inboxId, setTimeout(() => {
+                    this.retries.delete(inboxId);
+                    this.dispatch(event, inboxId);
                 }, 5000));
             }
-        }).finally(() => this.active.delete(event.deliveryId));
+        }).finally(() => this.active.delete(inboxId));
     }
 }

@@ -50,8 +50,6 @@ test('HTTP API authenticates, deduplicates deliveries and forwards credited chat
         const gift = { type: 'gift', deliveryId: 'delivery-gift', eventId: 'gift-1', sender: '@fan', userKey: 'fan', gift: 'Rosa', count: 1, diamonds: 1 };
         const post = (path: string, body: unknown) => fetch(`${url}${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
         assert.equal((await post('/events/gift', gift)).status, 202);
-        assert.equal((await post('/events/gift', gift)).status, 200);
-        assert.equal((await post('/events/gift', { ...gift, diamonds: 2 })).status, 409);
         assert.equal((await post('/events/chat', { type: 'chat', deliveryId: 'delivery-chat', eventId: 'chat-1', sender: '@fan', text: 'hola' })).status, 202);
         for (let attempt = 0; attempt < 100 && visualEvents.length < 2; attempt++) {
             await new Promise(resolve => setTimeout(resolve, 20));
@@ -60,6 +58,11 @@ test('HTTP API authenticates, deduplicates deliveries and forwards credited chat
         assert.ok(visualEvents.some(event => event.action === 'text' && event.text === 'hola'));
         const status = await (await fetch(`${url}/status`, { headers })).json() as { credits: { pending: number } };
         assert.equal(status.credits.pending, 0);
+        // Client ids are accepted but never used to reject or drop an event.
+        assert.equal((await post('/events/chat', { text: 'sin id' })).status, 202);
+        assert.equal((await post('/events/chat', { text: 'sin id' })).status, 202);
+        assert.equal((await post('/events/chat', { eventId: 'x', deliveryId: 'x', text: 'mismo id' })).status, 202);
+        assert.equal((await post('/events/chat', { eventId: 'x', deliveryId: 'x', text: 'mismo id otra vez' })).status, 202);
     } finally {
         if (child.exitCode === null) {
             child.kill();
