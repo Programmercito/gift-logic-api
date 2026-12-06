@@ -328,13 +328,13 @@ test('disabling free messages leaves real and admin queueing enabled', async () 
 test('competition uses random intervals, names and senders, including repeated names', async () => {
     const timeouts = new ManualTimeouts();
     const sent: Array<[string, string, number]> = [];
-    const values = [0, 0.9, 0.5, 0, 0, 1 - Number.EPSILON, 0.9, 0];
+    const values = [0, 0.9, 0.5, 0.5, 0, 0, 0.5, 1 - Number.EPSILON, 0.9, 0, 0.5, 0];
     let randomIndex = 0;
     const scheduler = new SimulatedChatScheduler(
         async (sender, text) => { sent.push([sender, text, timeouts.nowMs]); },
         ['messi', 'cr7'], ['@one', '@two'], 1, 5_000,
         () => values[randomIndex++ % values.length], timeouts.schedule, 1, 3, true,
-        { maxIntervalMs: 15_000, allowRepeatedMessages: true, randomSender: true },
+        { maxIntervalMs: 15_000, allowRepeatedMessages: true, randomSender: true, maxRepetitions: 10 },
     );
 
     scheduler.start();

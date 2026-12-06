@@ -51,6 +51,10 @@ export const COMPETITION_NAMES = [
 export const COMPETITION_MIN_INTERVAL_SECONDS = optionalPositiveNumberSetting('COMPETITION_MIN_INTERVAL_SECONDS', 5);
 export const COMPETITION_MAX_INTERVAL_SECONDS = optionalPositiveNumberSetting('COMPETITION_MAX_INTERVAL_SECONDS', 15);
 export const COMPETITION_PAUSE_SECONDS = optionalPositiveNumberSetting('COMPETITION_PAUSE_SECONDS', 120);
+export const COMPETITION_SIMULATED_MAX_REPETITIONS = optionalPositiveNumberSetting('COMPETITION_SIMULATED_MAX_REPETITIONS', 10);
+if (!Number.isInteger(COMPETITION_SIMULATED_MAX_REPETITIONS)) {
+    throw new Error('COMPETITION_SIMULATED_MAX_REPETITIONS must be an integer');
+}
 if (APP_MODE === 'competition') {
     if (COMPETITION_NAMES[0].toLowerCase() === COMPETITION_NAMES[1].toLowerCase()) {
         throw new Error('Competition names must be different');

@@ -5,6 +5,7 @@ type SimulationOptions = {
     maxIntervalMs: number;
     allowRepeatedMessages: boolean;
     randomSender: boolean;
+    maxRepetitions: number;
 };
 
 const MESSAGE_PRIORITY = { simulated: 0, scheduled: 1, real: 2 } as const;
@@ -186,6 +187,9 @@ export class SimulatedChatScheduler {
             text,
             durationSeconds: this.durationSeconds,
             priority: 'simulated',
+            repetitions: this.simulationOptions
+                ? 1 + Math.floor(this.random() * this.simulationOptions.maxRepetitions)
+                : undefined,
         };
         if (!this.insertMessage(message)) return;
         this.pump();
