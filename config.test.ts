@@ -53,8 +53,8 @@ test('uses Lucifer and Jesus as the configured competition names', () => {
     assert.deepEqual(COMPETITION_NAMES, ['Lucifer', 'Jesus']);
 });
 
-test('pauses competition simulation for two minutes by default', () => {
-    assert.equal(COMPETITION_PAUSE_SECONDS, 120);
+test('pauses competition simulation for three minutes by default', () => {
+    assert.equal(COMPETITION_PAUSE_SECONDS, 180);
 });
 
 test('competition settings validate mode, names, and interval bounds', () => {

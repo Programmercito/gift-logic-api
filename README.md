@@ -11,7 +11,7 @@ Ejecuta `pnpm install` y `pnpm start` desde esta carpeta. Usa la configuración 
 
 El servidor escucha exclusivamente en `127.0.0.1`. Si `LOGIC_API_TOKEN` está configurado, todos los endpoints requieren `Authorization: Bearer <token>`.
 
-El límite `MAX_VISIBLE_MESSAGES` solo se aplica en modo `messages`. En modo `competition`, cada voto real válido por Lucifer o Jesus pausa la simulación durante `COMPETITION_PAUSE_SECONDS` (120 segundos por defecto), por igual para ambos competidores.
+El límite `MAX_VISIBLE_MESSAGES` solo se aplica en modo `messages`. En modo `competition`, cada voto real válido por Lucifer o Jesus pausa la simulación durante `COMPETITION_PAUSE_SECONDS` (180 segundos por defecto), por igual para ambos competidores.
 
 ## Eventos
 

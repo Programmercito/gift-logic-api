@@ -408,10 +408,37 @@ test('a real vote pauses simulation for 120 seconds for either competitor', asyn
             sent.filter(([sender]) => sender === '@sim').map(([, text, at]) => [text, at]),
             [['Lucifer', 0], ['Lucifer', 120_000]],
         );
-        assert.ok(sent.some(([sender, text]) => sender === '@fan' && text === `Voto para ${name}`));
+        assert.ok(sent.some(([sender, text]) => sender === '@fan' && text === `voto para ${name.toLowerCase()}`));
         scheduler.stop();
         store.close();
     }
+});
+
+test('a message mentioning a competitor without voting does not pause simulation', async () => {
+    const timeouts = new ManualTimeouts();
+    const sent: Array<[string, number]> = [];
+    const scheduler = new SimulatedChatScheduler(
+        async (sender) => { sent.push([sender, timeouts.nowMs]); },
+        ['Lucifer'], ['@sim'], 1, 10_000,
+        () => 0, timeouts.schedule, 1, 3, true,
+        { maxIntervalMs: 10_000, allowRepeatedMessages: true, randomSender: true, maxRepetitions: 1 },
+        false,
+    );
+    const store = new CompetitionVoteStore(':memory:');
+    const competition = new CompetitionMode(scheduler, ['Lucifer', 'Jesus'], 120, store);
+
+    scheduler.start();
+    await flushPromises();
+    assert.equal(competition.handleChat('@fan', 'Me gusta Jesús', 1, 'fan', 'chat-1'), undefined);
+
+    while (sent.filter(([sender]) => sender === '@sim').length < 2) {
+        timeouts.runNext();
+        await flushPromises();
+    }
+
+    assert.deepEqual(sent.filter(([sender]) => sender === '@sim'), [['@sim', 0], ['@sim', 10_000]]);
+    scheduler.stop();
+    store.close();
 });
 
 test('competition sends votes without accents and in lowercase', async () => {

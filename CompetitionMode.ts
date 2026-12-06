@@ -17,8 +17,13 @@ export class CompetitionMode {
 
     handleChat(sender: string, text: string, durationSeconds: number, userKey?: string, eventId?: string): Promise<void> | undefined {
         const normalizedText = normalize(text);
-        if (!this.normalizedNames.some(name => normalizedText.includes(name))) {
-            console.info(`[competencia] comentario de ${sender} ignorado (no menciona a ningún competidor): ${JSON.stringify(text.slice(0, 80))}`);
+        const voteText = normalizedText.replace(/^[\p{P}\p{S}\s]+|[\p{P}\p{S}\s]+$/gu, '').trim();
+        const isVote = this.normalizedNames.some(name =>
+            voteText === name || voteText === `voto ${name}` ||
+            voteText === `voto por ${name}` || voteText === `voto para ${name}`,
+        );
+        if (!isVote) {
+            console.info(`[competencia] comentario de ${sender} ignorado (no es un voto válido): ${JSON.stringify(text.slice(0, 80))}`);
             return undefined;
         }
 

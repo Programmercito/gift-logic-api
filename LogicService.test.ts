@@ -17,9 +17,9 @@ test('competition sends only matching chats and consumes gifts for the correct v
         await logic.handle({type:'gift', deliveryId:'1', eventId:'g1', sender:'@fan', userKey:'fan', gift:'Rosa', count:3, diamonds:30});
         await logic.handle({type:'gift', deliveryId:'2', eventId:'g2', sender:'@fan', userKey:'fan', gift:'Rosa', count:1, diamonds:5});
         const beforeVote = logic.status('fan');
-        await logic.handle({type:'chat', deliveryId:'3', eventId:'c1', sender:'@fan', userKey:'fan', text:'Vamos Lucifer'});
+        await logic.handle({type:'chat', deliveryId:'3', eventId:'c1', sender:'@fan', userKey:'fan', text:'Voto para Lucifer'});
         await logic.handle({type:'chat', deliveryId:'4', eventId:'c2', sender:'@fan2', userKey:'fan2', text:'Jesus!'});
-        await logic.handle({type:'chat', deliveryId:'5', eventId:'c3', sender:'@fan', userKey:'fan', text:'Lucifer otra vez'});
+        await logic.handle({type:'chat', deliveryId:'5', eventId:'c3', sender:'@fan', userKey:'fan', text:'Me gusta Lucifer'});
         logic.stop();
         process.stdout.write(JSON.stringify({ events, beforeVote }));
     `;
@@ -41,7 +41,8 @@ test('competition sends only matching chats and consumes gifts for the correct v
     assert.equal(beforeVote.competition.pendingVoters, 1);
     assert.equal(beforeVote.competition.userPendingDiamonds, 35);
     assert.deepEqual(events.filter(event => event.action === 'gift').map(event => [event.gift, event.diamonds]), [['Rosa', 30], ['Rosa', 5]]);
-    assert.deepEqual(events.filter(event => ['Vamos Lucifer', 'Jesus!', 'Lucifer otra vez'].includes(event.text ?? ''))
-        .map(event => [event.text, event.repetitions]), [['Vamos Lucifer', 35], ['Jesus!', 1], ['Lucifer otra vez', 1]]);
+    assert.deepEqual(events.filter(event => ['voto para lucifer', 'jesus!'].includes(event.text ?? ''))
+        .map(event => [event.text, event.repetitions]), [['voto para lucifer', 35], ['jesus!', 1]]);
     assert.ok(!events.some(event => event.text === 'hola'));
+    assert.ok(!events.some(event => event.text === 'me gusta lucifer'));
 });
