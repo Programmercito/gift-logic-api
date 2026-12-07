@@ -381,23 +381,23 @@ test('competition sends simulated and real messages without waiting for visible 
     scheduler.stop();
 });
 
-test('a real vote pauses simulation for 120 seconds for either competitor', async () => {
-    for (const name of ['Lucifer', 'Jesus']) {
+test('A and B votes pause simulation and are forwarded in lowercase', async () => {
+    for (const [choice, normalizedChoice] of [['A', 'a'], ['B', 'b']] as const) {
         const timeouts = new ManualTimeouts();
         const sent: Array<[string, string, number]> = [];
         const scheduler = new SimulatedChatScheduler(
             async (sender, text) => { sent.push([sender, text, timeouts.nowMs]); },
-            ['Lucifer', 'Jesus'], ['@sim'], 1, 10_000,
+            ['A', 'B'], ['@sim'], 1, 10_000,
             () => 0, timeouts.schedule, 1, 3, true,
             { maxIntervalMs: 10_000, allowRepeatedMessages: true, randomSender: true, maxRepetitions: 1 },
             false,
         );
         const store = new CompetitionVoteStore(':memory:');
-        const competition = new CompetitionMode(scheduler, ['Lucifer', 'Jesus'], 120, store);
+        const competition = new CompetitionMode(scheduler, 120, store);
 
         scheduler.start();
         await flushPromises();
-        await competition.handleChat('@fan', `Voto para ${name}`, 1, `${name}-fan`, `${name}-chat`);
+        await competition.handleChat('@fan', choice, 1, `${choice}-fan`, `${choice}-chat`);
 
         while (sent.filter(([sender]) => sender === '@sim').length < 2) {
             timeouts.runNext();
@@ -406,30 +406,32 @@ test('a real vote pauses simulation for 120 seconds for either competitor', asyn
 
         assert.deepEqual(
             sent.filter(([sender]) => sender === '@sim').map(([, text, at]) => [text, at]),
-            [['Lucifer', 0], ['Lucifer', 120_000]],
+            [['A', 0], ['A', 120_000]],
         );
-        assert.ok(sent.some(([sender, text]) => sender === '@fan' && text === `voto para ${name.toLowerCase()}`));
+        assert.ok(sent.some(([sender, text]) => sender === '@fan' && text === normalizedChoice));
         scheduler.stop();
         store.close();
     }
 });
 
-test('a message mentioning a competitor without voting does not pause simulation', async () => {
+test('configured competitor names and phrases are not valid votes', async () => {
     const timeouts = new ManualTimeouts();
     const sent: Array<[string, number]> = [];
     const scheduler = new SimulatedChatScheduler(
         async (sender) => { sent.push([sender, timeouts.nowMs]); },
-        ['Lucifer'], ['@sim'], 1, 10_000,
+        ['A'], ['@sim'], 1, 10_000,
         () => 0, timeouts.schedule, 1, 3, true,
         { maxIntervalMs: 10_000, allowRepeatedMessages: true, randomSender: true, maxRepetitions: 1 },
         false,
     );
     const store = new CompetitionVoteStore(':memory:');
-    const competition = new CompetitionMode(scheduler, ['Lucifer', 'Jesus'], 120, store);
+    const competition = new CompetitionMode(scheduler, 120, store);
 
     scheduler.start();
     await flushPromises();
-    assert.equal(competition.handleChat('@fan', 'Me gusta Jesús', 1, 'fan', 'chat-1'), undefined);
+    assert.equal(competition.handleChat('@fan', 'Lucifer', 1, 'fan', 'chat-1'), undefined);
+    assert.equal(competition.handleChat('@fan', 'Voto A', 1, 'fan', 'chat-2'), undefined);
+    assert.equal(competition.handleChat('@fan', 'AB', 1, 'fan', 'chat-3'), undefined);
 
     while (sent.filter(([sender]) => sender === '@sim').length < 2) {
         timeouts.runNext();
@@ -441,7 +443,7 @@ test('a message mentioning a competitor without voting does not pause simulation
     store.close();
 });
 
-test('competition sends votes without accents and in lowercase', async () => {
+test('accepts uppercase or lowercase A/B with surrounding punctuation', async () => {
     const timeouts = new ManualTimeouts();
     const sent: string[] = [];
     const scheduler = new SimulatedChatScheduler(
@@ -449,12 +451,13 @@ test('competition sends votes without accents and in lowercase', async () => {
         ['Jesús'], ['@sim'], 1, 10_000, () => 0, timeouts.schedule, 1, 3, false, undefined, false,
     );
     const store = new CompetitionVoteStore(':memory:');
-    const competition = new CompetitionMode(scheduler, ['Jesús', 'Lucifer'], 120, store);
+    const competition = new CompetitionMode(scheduler, 120, store);
 
-    await competition.handleChat('@fan', 'JESÚS!', 1, 'u1', 'c1');
-    await competition.handleChat('@fan', 'jesus', 1, 'u2', 'c2');
+    await competition.handleChat('@fan', 'A!', 1, 'u1', 'c1');
+    await competition.handleChat('@fan', 'b', 1, 'u2', 'c2');
+    assert.equal(competition.handleChat('@fan', 'Jesus', 1, 'u3', 'c3'), undefined);
 
-    assert.deepEqual(sent, ['jesus!', 'jesus']);
+    assert.deepEqual(sent, ['a!', 'b']);
     store.close();
 });
 
@@ -470,11 +473,11 @@ test('competition restores a failed vote so the same chat can retry with its dia
         [], [], 1, 10_000, () => 0, timeouts.schedule,
     );
     const store = new CompetitionVoteStore(':memory:');
-    const competition = new CompetitionMode(scheduler, ['messi', 'cr7'], 120, store);
+    const competition = new CompetitionMode(scheduler, 120, store);
     competition.handleGift('@fan', 1, 'fan', 'gift-1');
-    await assert.rejects(competition.handleChat('@fan', 'messi', 1, 'fan', 'chat-1')!, /API unavailable/);
+    await assert.rejects(competition.handleChat('@fan', 'A', 1, 'fan', 'chat-1')!, /API unavailable/);
     fail = false;
-    await competition.handleChat('@fan', 'messi', 1, 'fan', 'chat-1');
+    await competition.handleChat('@fan', 'A', 1, 'fan', 'chat-1');
     assert.deepEqual(sent, [3, 3]);
     store.close();
 });

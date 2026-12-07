@@ -5,24 +5,16 @@ const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacriti
 const VOTES_PER_DIAMOND = 3;
 
 export class CompetitionMode {
-    private readonly normalizedNames: string[];
-
     constructor(
         private readonly scheduler: SimulatedChatScheduler,
-        names: string[],
         private readonly pauseSeconds: number,
         private readonly voteStore: CompetitionVoteStore,
-    ) {
-        this.normalizedNames = names.map(normalize);
-    }
+    ) {}
 
     handleChat(sender: string, text: string, durationSeconds: number, userKey?: string, eventId?: string): Promise<void> | undefined {
         const normalizedText = normalize(text);
-        const voteText = normalizedText.replace(/^[\p{P}\p{S}\s]+|[\p{P}\p{S}\s]+$/gu, '').trim();
-        const isVote = this.normalizedNames.some(name =>
-            voteText === name || voteText === `voto ${name}` ||
-            voteText === `voto por ${name}` || voteText === `voto para ${name}`,
-        );
+        const voteText = text.toLowerCase().replace(/^[\p{P}\p{S}\s]+|[\p{P}\p{S}\s]+$/gu, '').trim();
+        const isVote = voteText === 'a' || voteText === 'b';
         if (!isVote) {
             console.info(`[competencia] comentario de ${sender} ignorado (no es un voto válido): ${JSON.stringify(text.slice(0, 80))}`);
             return undefined;

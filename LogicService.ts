@@ -9,10 +9,13 @@ import type { LiveEvent } from './LiveEvent';
 import {
     ADMIN_REMINDER_DURATION_SECONDS, ADMIN_REMINDER_INTERVAL_MINUTES, ADMIN_REMINDER_MESSAGE,
     APP_MODE, COMMENT_DURATION_SECONDS, COMPETITION_MAX_INTERVAL_SECONDS, COMPETITION_MIN_INTERVAL_SECONDS, COMPETITION_SIMULATED_MAX_REPETITIONS,
-    COMPETITION_NAMES, COMPETITION_PAUSE_SECONDS, DIAMONDS_PER_MESSAGE, DONATION_MESSAGE_DURATION_SECONDS,
+    COMPETITION_PAUSE_SECONDS, DIAMONDS_PER_MESSAGE, DONATION_MESSAGE_DURATION_SECONDS,
     FREE_MESSAGES_ENABLED, MAX_PENDING_MESSAGES, MAX_VISIBLE_MESSAGES, SIMULATED_MESSAGE_INTERVAL_SECONDS,
     SIMULATED_MESSAGES, SIMULATED_SENDERS, SQLITE_DATABASE_PATH, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
 } from './config';
+
+const ANSI_CYAN = '\u001b[36m';
+const ANSI_RESET = '\u001b[0m';
 
 export class LogicService {
     private readonly api = new EventApiClient();
@@ -24,7 +27,7 @@ export class LogicService {
         (sender, text, duration, repetitions, simulated) => this.competition
             ? this.api.sendCompetitionText(sender, text, repetitions ?? 1, simulated)
             : this.api.sendText(sender, text, duration),
-        this.competition ? COMPETITION_NAMES : SIMULATED_MESSAGES,
+        this.competition ? ['A', 'B'] : SIMULATED_MESSAGES,
         SIMULATED_SENDERS, COMMENT_DURATION_SECONDS,
         (this.competition ? COMPETITION_MIN_INTERVAL_SECONDS : SIMULATED_MESSAGE_INTERVAL_SECONDS) * 1000,
         Math.random, undefined, MAX_PENDING_MESSAGES, MAX_VISIBLE_MESSAGES,
@@ -39,7 +42,7 @@ export class LogicService {
     );
     private readonly voteStore = this.competition ? new CompetitionVoteStore(SQLITE_DATABASE_PATH) : undefined;
     private readonly competitionMode = this.voteStore
-        ? new CompetitionMode(this.scheduler, COMPETITION_NAMES, COMPETITION_PAUSE_SECONDS, this.voteStore)
+        ? new CompetitionMode(this.scheduler, COMPETITION_PAUSE_SECONDS, this.voteStore)
         : undefined;
     private readonly forwarder = this.messages ? new DiamondMessageForwarder(
         DIAMONDS_PER_MESSAGE,
@@ -87,6 +90,10 @@ export class LogicService {
             return;
         }
         if (event.type === 'chat') {
+            console.info(
+                `${ANSI_CYAN}[CHAT REAL ENTRÓ A LOGIC]${ANSI_RESET} ` +
+                `sender=${JSON.stringify(event.sender)} text=${JSON.stringify(event.text.slice(0, 120))}`,
+            );
             if (this.competitionMode) {
                 await this.competitionMode.handleChat(event.sender, event.text, COMMENT_DURATION_SECONDS, event.userKey, eventId);
             } else {

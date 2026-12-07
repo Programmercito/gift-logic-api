@@ -12,18 +12,18 @@ Ejecuta `pnpm install` y `pnpm start` desde esta carpeta. Usa la configuración 
 
 El servidor escucha exclusivamente en `127.0.0.1`. Si `LOGIC_API_TOKEN` está configurado, todos los endpoints requieren `Authorization: Bearer <token>`.
 
-El límite `MAX_VISIBLE_MESSAGES` solo se aplica en modo `messages`. En modo `competition`, cada voto real válido por Lucifer o Jesus pausa la simulación durante `COMPETITION_PAUSE_SECONDS` (180 segundos por defecto), por igual para ambos competidores.
+El límite `MAX_VISIBLE_MESSAGES` solo se aplica en modo `messages`. En modo `competition`, solo los comentarios `A` o `B` (sin distinguir mayúsculas y permitiendo puntuación alrededor) cuentan como votos y pausan la simulación durante `COMPETITION_PAUSE_SECONDS` (180 segundos por defecto). Los nombres visibles se configuran únicamente en `visual-reactive-engine`.
 
 Configura `APP_MODE=competition_bombs` para mantener las reglas de competencia y reenviar también los nuevos seguidores. Abre el motor visual en `?mode=competition_bombs` para mostrar seguidores y regalos centrados en la pantalla de bombas.
 
-En ambos modos de competencia, los diamantes de un regalo se guardan para el próximo voto válido de quien lo envió. Cada diamante vale 3 repeticiones y se aplica solo al competidor mencionado; el regalo no suma puntos inmediatamente ni reparte votos entre ambos lados. Una rosa de 1 diamante equivale a 3 votos.
+En ambos modos de competencia, los diamantes de un regalo se guardan para el próximo voto válido de quien lo envió. Cada diamante vale 3 repeticiones y se aplica solo al lado elegido (`A` o `B`); el regalo no suma puntos inmediatamente ni reparte votos entre ambos lados. Una rosa de 1 diamante equivale a 3 votos.
 
 ## Eventos
 
 `deliveryId` y `eventId` siguen siendo campos válidos del evento, pero son opcionales: no se validan, no se usan para descartar duplicados y la lógica no depende de ellos. `userKey` es opcional e identifica al participante para asociar sus regalos con sus votos; si falta, se usa el `sender`.
 
 ```json
-{"type":"chat","deliveryId":"entrega-1","eventId":"chat-1","sender":"@fan","userKey":"id:123","text":"Lucifer"}
+{"type":"chat","deliveryId":"entrega-1","eventId":"chat-1","sender":"@fan","userKey":"id:123","text":"A"}
 ```
 
 ```json

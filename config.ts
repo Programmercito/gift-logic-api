@@ -44,10 +44,6 @@ if (mode !== 'messages' && mode !== 'competition' && mode !== 'competition_bombs
     throw new Error('APP_MODE must be messages, competition or competition_bombs');
 }
 export const APP_MODE: 'messages' | 'competition' | 'competition_bombs' = mode;
-export const COMPETITION_NAMES = [
-    optionalSetting('COMPETITION_NAME_1', 'Lucifer'),
-    optionalSetting('COMPETITION_NAME_2', 'Jesus'),
-];
 export const COMPETITION_MIN_INTERVAL_SECONDS = optionalPositiveNumberSetting('COMPETITION_MIN_INTERVAL_SECONDS', 5);
 export const COMPETITION_MAX_INTERVAL_SECONDS = optionalPositiveNumberSetting('COMPETITION_MAX_INTERVAL_SECONDS', 15);
 export const COMPETITION_PAUSE_SECONDS = optionalPositiveNumberSetting('COMPETITION_PAUSE_SECONDS', 180);
@@ -56,9 +52,6 @@ if (!Number.isInteger(COMPETITION_SIMULATED_MAX_REPETITIONS)) {
     throw new Error('COMPETITION_SIMULATED_MAX_REPETITIONS must be an integer');
 }
 if (APP_MODE === 'competition' || APP_MODE === 'competition_bombs') {
-    if (COMPETITION_NAMES[0].toLowerCase() === COMPETITION_NAMES[1].toLowerCase()) {
-        throw new Error('Competition names must be different');
-    }
     if (COMPETITION_MIN_INTERVAL_SECONDS > COMPETITION_MAX_INTERVAL_SECONDS) {
         throw new Error('COMPETITION_MIN_INTERVAL_SECONDS must not exceed COMPETITION_MAX_INTERVAL_SECONDS');
     }

@@ -49,18 +49,18 @@ test('allows an individual text event duration override', async () => {
     });
 });
 
-test('posts competition votes without duration', async () => {
+test('posts A/B competition votes without duration', async () => {
     let actualInit: RequestInit | undefined;
     const client = new EventApiClient('http://localhost:8787/event', async (_input, init) => {
         actualInit = init;
         return new Response(null, { status: 200 });
     });
 
-    await client.sendCompetitionText('@ana', 'messi', 400);
+    await client.sendCompetitionText('@ana', 'A', 400);
     assert.deepEqual(JSON.parse(String(actualInit?.body)), {
         action: 'text',
         sender: '@ana',
-        text: 'messi',
+        text: 'A',
         repetitions: 400,
     });
 });
